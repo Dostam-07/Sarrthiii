@@ -10,6 +10,14 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: students
+    description: Student roster operations
+  - name: improvement-stories
+    description: Micro-improvement story operations
+  - name: insights
+    description: Aggregate insight operations
+  - name: openai
+    description: OpenAI AI chat operations
 paths:
   /healthz:
     get:
@@ -24,6 +32,293 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /students:
+    get:
+      operationId: listStudents
+      tags: [students]
+      summary: List all students
+      responses:
+        "200":
+          description: List of students
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Student"
+    post:
+      operationId: createStudent
+      tags: [students]
+      summary: Create a new student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentInput"
+      responses:
+        "201":
+          description: Created student
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+  /students/{id}:
+    get:
+      operationId: getStudent
+      tags: [students]
+      summary: Get a student with their improvement stories
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Student with stories
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentWithStories"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    patch:
+      operationId: updateStudent
+      tags: [students]
+      summary: Update a student
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentInput"
+      responses:
+        "200":
+          description: Updated student
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteStudent
+      tags: [students]
+      summary: Delete a student
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /improvement-stories:
+    get:
+      operationId: listImprovementStories
+      tags: [improvement-stories]
+      summary: List improvement stories, optionally filtered by student
+      parameters:
+        - name: studentId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of improvement stories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ImprovementStoryWithStudent"
+    post:
+      operationId: createImprovementStory
+      tags: [improvement-stories]
+      summary: Record a new micro-improvement story
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImprovementStoryInput"
+      responses:
+        "201":
+          description: Created improvement story
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImprovementStory"
+  /improvement-stories/{id}:
+    delete:
+      operationId: deleteImprovementStory
+      tags: [improvement-stories]
+      summary: Delete an improvement story
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /insights/summary:
+    get:
+      operationId: getInsightsSummary
+      tags: [insights]
+      summary: Get aggregate insight stats across students and improvement stories
+      responses:
+        "200":
+          description: Insight summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InsightsSummary"
+  /openai/conversations:
+    get:
+      operationId: listOpenaiConversations
+      tags: [openai]
+      summary: List all conversations
+      responses:
+        "200":
+          description: List of conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OpenaiConversation"
+    post:
+      operationId: createOpenaiConversation
+      tags: [openai]
+      summary: Create a new conversation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpenaiConversationInput"
+      responses:
+        "201":
+          description: Created conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiConversation"
+  /openai/conversations/{id}:
+    get:
+      operationId: getOpenaiConversation
+      tags: [openai]
+      summary: Get conversation with messages
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Conversation with messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiConversationWithMessages"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+    delete:
+      operationId: deleteOpenaiConversation
+      tags: [openai]
+      summary: Delete a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+  /openai/conversations/{id}/messages:
+    get:
+      operationId: listOpenaiMessages
+      tags: [openai]
+      summary: List messages in a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OpenaiMessage"
+    post:
+      operationId: sendOpenaiMessage
+      tags: [openai]
+      summary: Send a text message and receive a streaming text response
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpenaiMessageInput"
+      responses:
+        "200":
+          description: SSE stream of assistant text chunks
+          content:
+            text/event-stream: {}
 components:
   schemas:
     HealthStatus:
@@ -33,4 +328,236 @@ components:
           type: string
       required:
         - status
-
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    Student:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        grade:
+          type: string
+        notes:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - grade
+        - createdAt
+    StudentInput:
+      type: object
+      properties:
+        name:
+          type: string
+        grade:
+          type: string
+        notes:
+          type: string
+          nullable: true
+      required:
+        - name
+        - grade
+    StudentWithStories:
+      allOf:
+        - $ref: "#/components/schemas/Student"
+        - type: object
+          properties:
+            stories:
+              type: array
+              items:
+                $ref: "#/components/schemas/ImprovementStory"
+          required:
+            - stories
+    ImprovementStory:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        category:
+          type: string
+          enum: [academic, behavior, attendance, extracurricular, wellbeing]
+        title:
+          type: string
+        description:
+          type: string
+        impact:
+          type: string
+          enum: [small, moderate, significant]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - studentId
+        - category
+        - title
+        - description
+        - impact
+        - createdAt
+    ImprovementStoryWithStudent:
+      allOf:
+        - $ref: "#/components/schemas/ImprovementStory"
+        - type: object
+          properties:
+            studentName:
+              type: string
+            studentGrade:
+              type: string
+          required:
+            - studentName
+            - studentGrade
+    ImprovementStoryInput:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        category:
+          type: string
+          enum: [academic, behavior, attendance, extracurricular, wellbeing]
+        title:
+          type: string
+        description:
+          type: string
+        impact:
+          type: string
+          enum: [small, moderate, significant]
+      required:
+        - studentId
+        - category
+        - title
+        - description
+        - impact
+    InsightsSummary:
+      type: object
+      properties:
+        totalStudents:
+          type: integer
+        totalStories:
+          type: integer
+        storiesThisWeek:
+          type: integer
+        categoryBreakdown:
+          type: array
+          items:
+            type: object
+            properties:
+              category:
+                type: string
+              count:
+                type: integer
+            required:
+              - category
+              - count
+        topStudents:
+          type: array
+          items:
+            type: object
+            properties:
+              studentId:
+                type: integer
+              studentName:
+                type: string
+              storyCount:
+                type: integer
+            required:
+              - studentId
+              - studentName
+              - storyCount
+        recentStories:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImprovementStoryWithStudent"
+      required:
+        - totalStudents
+        - totalStories
+        - storiesThisWeek
+        - categoryBreakdown
+        - topStudents
+        - recentStories
+    OpenaiConversation:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - createdAt
+    OpenaiMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        conversationId:
+          type: integer
+        role:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - conversationId
+        - role
+        - content
+        - createdAt
+    OpenaiConversationInput:
+      type: object
+      properties:
+        title:
+          type: string
+      required:
+        - title
+    OpenaiMessageInput:
+      type: object
+      properties:
+        content:
+          type: string
+      required:
+        - content
+    OpenaiConversationWithMessages:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/OpenaiMessage"
+      required:
+        - id
+        - title
+        - createdAt
+        - messages
+    OpenaiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
