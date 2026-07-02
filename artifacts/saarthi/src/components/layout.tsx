@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Home, Users, BarChart3, ChevronRight, Sparkles } from "lucide-react";
+import { Clock, UserCircle, Sparkles } from "lucide-react";
 import { ReactNode } from "react";
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -12,83 +12,61 @@ export function Layout({ children }: { children: ReactNode }) {
         Skip to main content
       </a>
 
-      {/* Sidebar - matches prototype exactly */}
+      {/* Sidebar — clean: only History + Profile */}
       <aside
-        className="w-[280px] min-w-[280px] bg-white border-r border-border flex flex-col hidden md:flex"
+        className="w-64 min-w-[256px] bg-white border-r border-border flex flex-col hidden md:flex"
         aria-label="Main navigation"
       >
-        {/* Header */}
-        <div className="p-4">
-          <div className="flex items-center gap-3 p-3 rounded-xl border border-border/80 hover:border-border transition-colors">
-            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+        {/* Brand header */}
+        <div className="p-4 border-b">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
               <Sparkles className="w-5 h-5 text-primary" aria-hidden="true" />
             </div>
             <div className="flex-1 min-w-0">
               <h1 className="text-base font-semibold text-foreground leading-tight">
                 SAARTHI
               </h1>
-              <p className="text-xs text-muted-foreground leading-tight">
+              <p className="text-[11px] text-muted-foreground leading-tight">
                 Education Intelligence Companion
               </p>
             </div>
-            <div className="flex items-center gap-1.5 shrink-0" aria-label="Online status">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
-              <span className="text-xs text-emerald-600 font-medium">Online</span>
-            </div>
+            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
           </div>
         </div>
 
-        {/* PRIMARY section */}
-        <nav className="px-3 flex-1" aria-label="Primary navigation">
-          <div className="px-3 mb-2">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Primary
-            </span>
-          </div>
-          <div className="space-y-1">
-            <NavItem
-              href="/"
-              icon={Home}
-              label="Home"
-              description="Main chat workspace with automatic context routing"
-              isActive={location === "/"}
-            />
-          </div>
-
-          {/* ADVANCED section */}
-          <div className="px-3 mt-6 mb-2">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Advanced
-            </span>
-          </div>
-          <div className="space-y-1">
-            <NavItem
-              href="/students"
-              icon={Users}
-              label="Students"
-              description="Manage student roster and growth stories"
-              isActive={location === "/students" || location.startsWith("/students/")}
-            />
-            <NavItem
-              href="/insights"
-              icon={BarChart3}
-              label="Insights"
-              description="Classroom analytics and trends"
-              isActive={location === "/insights"}
-            />
-          </div>
+        {/* Nav */}
+        <nav className="flex-1 p-3 space-y-1" aria-label="Primary navigation">
+          <NavItem
+            href="/"
+            icon={Clock}
+            label="History"
+            isActive={location === "/"}
+          />
+          <NavItem
+            href="/students"
+            icon={UserCircle}
+            label="Profile"
+            isActive={location.startsWith("/students") || location === "/insights"}
+          />
         </nav>
+
+        {/* Footer */}
+        <div className="p-4 border-t">
+          <p className="text-[10px] text-muted-foreground text-center">
+            SAARTHI v1.0
+          </p>
+        </div>
       </aside>
 
-      {/* Mobile nav */}
+      {/* Mobile bottom nav */}
       <nav
         className="md:hidden fixed bottom-0 left-0 right-0 border-t bg-white flex justify-around p-2 z-50"
         aria-label="Mobile navigation"
       >
         {[
-          { href: "/", icon: Home, label: "Home" },
-          { href: "/students", icon: Users, label: "Students" },
-          { href: "/insights", icon: BarChart3, label: "Insights" },
+          { href: "/", icon: Clock, label: "History" },
+          { href: "/students", icon: UserCircle, label: "Profile" },
         ].map((item) => {
           const isActive =
             location === item.href ||
@@ -128,53 +106,29 @@ function NavItem({
   href,
   icon: Icon,
   label,
-  description,
   isActive,
 }: {
   href: string;
   icon: React.ElementType;
   label: string;
-  description: string;
   isActive: boolean;
 }) {
   return (
     <Link href={href}>
       <div
-        className={`group flex items-start gap-3 px-3 py-3 rounded-xl cursor-pointer transition-all ${
+        className={`group flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-all ${
           isActive
-            ? "bg-primary/10 border border-primary/20"
-            : "border border-transparent hover:bg-muted/60 hover:border-border/60"
+            ? "bg-primary/10 text-foreground font-medium"
+            : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
         }`}
         aria-current={isActive ? "page" : undefined}
       >
-        <div className="mt-0.5 shrink-0">
-          <Icon
-            size={18}
-            className={isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"}
-            aria-hidden="true"
-          />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between">
-            <span
-              className={`text-sm font-medium ${
-                isActive ? "text-foreground" : "text-foreground/80 group-hover:text-foreground"
-              }`}
-            >
-              {label}
-            </span>
-            <ChevronRight
-              size={14}
-              className={`text-muted-foreground shrink-0 transition-transform ${
-                isActive ? "rotate-90" : "group-hover:translate-x-0.5"
-              }`}
-              aria-hidden="true"
-            />
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-0.5 leading-tight">
-            {description}
-          </p>
-        </div>
+        <Icon
+          size={18}
+          className={isActive ? "text-primary" : "group-hover:text-foreground"}
+          aria-hidden="true"
+        />
+        <span className="text-sm">{label}</span>
       </div>
     </Link>
   );
