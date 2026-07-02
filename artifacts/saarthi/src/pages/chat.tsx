@@ -1,41 +1,109 @@
-import { useState, useRef, useEffect } from "react";
-import { 
-  useListOpenaiConversations, 
+import { useState, useRef, useEffect, useCallback } from "react";
+import {
+  useListOpenaiConversations,
   useCreateOpenaiConversation,
   useGetOpenaiConversation,
   useDeleteOpenaiConversation,
   getGetOpenaiConversationQueryKey,
-  getListOpenaiConversationsQueryKey
+  getListOpenaiConversationsQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useChatStream } from "@/hooks/use-chat";
-import { Send, Plus, Trash2, MessageSquare, Menu, Loader2 } from "lucide-react";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Send, Plus, Trash2, MessageSquare, Bot, User, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 
-function ChatMessage({ role, content }: { role: string; content: string }) {
-  const isUser = role === "user";
-  
+interface Message {
+  id: number;
+  role: string;
+  content: string;
+  createdAt: string;
+}
+
+interface ChatContext {
+  context: string;
+  subContext: string;
+}
+
+function ContextBar({ context }: { context: ChatContext }) {
   return (
-    <div className={`flex w-full mb-6 ${isUser ? "justify-end" : "justify-start"}`}>
-      <div 
-        className={`max-w-[85%] md:max-w-[75%] rounded-2xl p-4 ${
-          isUser 
-            ? "bg-primary text-primary-foreground rounded-tr-sm" 
-            : "bg-muted text-foreground rounded-tl-sm"
-        }`}
-      >
-        <div className="whitespace-pre-wrap font-sans leading-relaxed text-sm md:text-base">
-          {content}
+    <div className="px-5 py-3 border-b bg-white/80 backdrop-blur-sm flex items-center gap-3 shrink-0">
+      <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-muted text-xs font-medium text-muted-foreground border border-border">
+        Context: {context.context}
+      </span>
+      <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-muted text-xs font-medium text-muted-foreground border border-border">
+        Sub-context: {context.subContext}
+      </span>
+      <span className="text-xs text-muted-foreground ml-auto">
+        Share what you want to do, and SAARTHI will auto-select the right context.
+      </span>
+    </div>
+  );
+}
+
+function ChatMessage({ role, content, createdAt }: { role: string; content: string; createdAt?: string }) {
+  const isUser = role === "user";
+
+  return (
+    <div className={`flex w-full mb-4 ${isUser ? "justify-end" : "justify-start"}`}>
+      <div className={`flex gap-3 max-w-[85%] ${isUser ? "flex-row-reverse" : "flex-row"}`}>
+        {/* Avatar */}
+        <div
+          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+            isUser ? "bg-primary/10" : "bg-primary/10"
+          }`}
+          aria-hidden="true"
+        >
+          {isUser ? (
+            <User size={16} className="text-primary" />
+          ) : (
+            <Bot size={16} className="text-primary" />
+          )}
+        </div>
+
+        {/* Bubble */}
+        <div
+          className={`px-4 py-3 rounded-2xl text-sm leading-relaxed ${
+            isUser
+              ? "bg-primary text-primary-foreground rounded-tr-sm"
+              : "bg-white border border-border text-foreground rounded-tl-sm shadow-sm"
+          }`}
+        >
+          <div className="whitespace-pre-wrap">{content}</div>
+          {createdAt && !isUser && (
+            <div className="mt-1.5 text-[11px] text-muted-foreground">
+              {format(new Date(createdAt), "h:mm a")} · Home
+            </div>
+          )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function EmptyChatState({ onNewChat }: { onNewChat: () => void }) {
+  return (
+    <div className="flex flex-col items-center justify-center h-full text-center px-6">
+      <div className="w-20 h-20 rounded-2xl bg-primary/5 border border-primary/10 flex items-center justify-center mb-6">
+        <MessageSquare size={32} className="text-primary/60" aria-hidden="true" />
+      </div>
+      <h2 className="text-2xl font-semibold text-foreground mb-2">
+        Start a conversation with SAARTHI
+      </h2>
+      <p className="text-sm text-muted-foreground max-w-sm mb-8 leading-relaxed">
+        Your AI teaching companion is ready to help you reflect, plan, and celebrate classroom wins.
+      </p>
+      <Button
+        onClick={onNewChat}
+        className="h-11 px-6 rounded-xl gap-2 text-sm font-medium"
+        size="default"
+      >
+        <Plus size={18} aria-hidden="true" />
+        New Chat
+      </Button>
     </div>
   );
 }
@@ -43,80 +111,108 @@ function ChatMessage({ role, content }: { role: string; content: string }) {
 export function ChatPage() {
   const [activeConversationId, setActiveConversationId] = useState<number | null>(null);
   const [input, setInput] = useState("");
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [chatContext, setChatContext] = useState<ChatContext>({
+    context: "Not selected yet",
+    subContext: "Waiting for intent",
+  });
   const scrollRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const { data: conversations, isLoading: isConversationsLoading } = useListOpenaiConversations();
-  
-  const { 
-    data: activeConversation, 
+
+  const {
+    data: activeConversation,
     isLoading: isActiveLoading,
-    error: activeError
+    error: activeError,
   } = useGetOpenaiConversation(activeConversationId as number, {
-    query: { enabled: !!activeConversationId, queryKey: getGetOpenaiConversationQueryKey(activeConversationId as number) }
+    query: {
+      enabled: !!activeConversationId,
+      queryKey: getGetOpenaiConversationQueryKey(activeConversationId as number),
+    },
   });
 
   const createMutation = useCreateOpenaiConversation();
   const deleteMutation = useDeleteOpenaiConversation();
 
-  const { sendMessage, isStreaming, streamedContent } = useChatStream(activeConversationId);
-
-  // Auto-select latest conversation on load
-  useEffect(() => {
-    if (conversations && conversations.length > 0 && !activeConversationId) {
-      setActiveConversationId(conversations[0].id);
+  const { sendMessage, isStreaming, streamedContent, streamContext } = useChatStream(
+    activeConversationId,
+    (ctx) => {
+      if (ctx) setChatContext(ctx);
     }
-  }, [conversations, activeConversationId]);
+  );
 
-  // Scroll to bottom when messages change or streaming updates
+  // Update context from stream
+  useEffect(() => {
+    if (streamContext) {
+      setChatContext(streamContext);
+    }
+  }, [streamContext]);
+
+  // Scroll to bottom
   useEffect(() => {
     if (scrollRef.current) {
-      const scrollElement = scrollRef.current.querySelector('[data-radix-scroll-area-viewport]');
-      if (scrollElement) {
-        scrollElement.scrollTop = scrollElement.scrollHeight;
+      const viewport = scrollRef.current.querySelector("[data-radix-scroll-area-viewport]");
+      if (viewport) {
+        viewport.scrollTop = viewport.scrollHeight;
       }
     }
   }, [activeConversation?.messages, streamedContent]);
 
-  const handleNewChat = () => {
-    createMutation.mutate({ data: { title: "New Conversation" } }, {
-      onSuccess: (newConv) => {
-        queryClient.invalidateQueries({ queryKey: getListOpenaiConversationsQueryKey() });
-        setActiveConversationId(newConv.id);
-        setIsSidebarOpen(false);
+  const handleNewChat = useCallback(() => {
+    createMutation.mutate(
+      { data: { title: "New Chat" } },
+      {
+        onSuccess: (newConv) => {
+          queryClient.invalidateQueries({
+            queryKey: getListOpenaiConversationsQueryKey(),
+          });
+          setActiveConversationId(newConv.id);
+          setChatContext({ context: "Not selected yet", subContext: "Waiting for intent" });
+        },
       }
-    });
-  };
+    );
+  }, [createMutation, queryClient]);
 
-  const handleDelete = (e: React.MouseEvent, id: number) => {
-    e.stopPropagation();
-    deleteMutation.mutate({ id }, {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getListOpenaiConversationsQueryKey() });
-        if (activeConversationId === id) {
-          setActiveConversationId(null);
+  const handleDelete = useCallback(
+    (e: React.MouseEvent, id: number) => {
+      e.stopPropagation();
+      deleteMutation.mutate(
+        { id },
+        {
+          onSuccess: () => {
+            queryClient.invalidateQueries({
+              queryKey: getListOpenaiConversationsQueryKey(),
+            });
+            if (activeConversationId === id) {
+              setActiveConversationId(null);
+              setChatContext({ context: "Not selected yet", subContext: "Waiting for intent" });
+            }
+            toast({ title: "Conversation deleted" });
+          },
         }
-        toast({ title: "Conversation deleted" });
-      }
-    });
-  };
+      );
+    },
+    [deleteMutation, queryClient, activeConversationId, toast]
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || isStreaming) return;
 
     let targetConvId = activeConversationId;
-    
-    // Create conversation on the fly if none exists
+
     if (!targetConvId) {
       try {
-        const newConv = await createMutation.mutateAsync({ data: { title: input.substring(0, 30) + "..." } });
+        const newConv = await createMutation.mutateAsync({
+          data: { title: input.substring(0, 30) + "..." },
+        });
         targetConvId = newConv.id;
         setActiveConversationId(targetConvId);
-        queryClient.invalidateQueries({ queryKey: getListOpenaiConversationsQueryKey() });
-      } catch (err) {
+        queryClient.invalidateQueries({
+          queryKey: getListOpenaiConversationsQueryKey(),
+        });
+      } catch {
         toast({ title: "Failed to create conversation", variant: "destructive" });
         return;
       }
@@ -124,18 +220,26 @@ export function ChatPage() {
 
     const messageContent = input.trim();
     setInput("");
-    
-    // Optimistically update the UI to show the user message immediately
-    queryClient.setQueryData(getGetOpenaiConversationQueryKey(targetConvId), (oldData: any) => {
-      if (!oldData) return oldData;
-      return {
-        ...oldData,
-        messages: [
-          ...(oldData.messages || []),
-          { id: Date.now(), role: "user", content: messageContent, createdAt: new Date().toISOString() }
-        ]
-      };
-    });
+
+    // Optimistic user message
+    queryClient.setQueryData(
+      getGetOpenaiConversationQueryKey(targetConvId),
+      (oldData: any) => {
+        if (!oldData) return oldData;
+        return {
+          ...oldData,
+          messages: [
+            ...(oldData.messages || []),
+            {
+              id: Date.now(),
+              role: "user",
+              content: messageContent,
+              createdAt: new Date().toISOString(),
+            },
+          ],
+        };
+      }
+    );
 
     await sendMessage(messageContent);
   };
@@ -147,170 +251,174 @@ export function ChatPage() {
     }
   };
 
-  const SidebarContent = () => (
-    <div className="flex flex-col h-full bg-sidebar">
-      <div className="p-4">
-        <Button 
-          onClick={handleNewChat} 
-          className="w-full justify-start gap-2 h-12 rounded-xl"
-          disabled={createMutation.isPending}
-        >
-          {createMutation.isPending ? <Loader2 className="animate-spin w-4 h-4" /> : <Plus className="w-4 h-4" />}
-          New Reflection
-        </Button>
-      </div>
-      <Separator className="bg-sidebar-border" />
-      <ScrollArea className="flex-1 px-3 py-4">
-        <div className="space-y-2">
-          {isConversationsLoading ? (
-            Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton key={i} className="h-14 w-full rounded-xl" />
-            ))
-          ) : conversations?.length === 0 ? (
-            <div className="text-center p-4 text-sm text-muted-foreground">
-              No conversations yet.
-            </div>
-          ) : (
-            conversations?.map((conv) => (
-              <div
-                key={conv.id}
-                onClick={() => {
-                  setActiveConversationId(conv.id);
-                  setIsSidebarOpen(false);
-                }}
-                className={`group flex items-center justify-between p-3 rounded-xl cursor-pointer transition-all ${
-                  activeConversationId === conv.id 
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm" 
-                    : "hover:bg-sidebar-accent/50 text-muted-foreground"
-                }`}
-              >
-                <div className="flex items-center gap-3 overflow-hidden">
-                  <MessageSquare className={`w-4 h-4 shrink-0 ${activeConversationId === conv.id ? "text-primary" : "opacity-50"}`} />
-                  <div className="flex flex-col overflow-hidden">
-                    <span className="text-sm font-medium truncate">{conv.title || "Untitled"}</span>
-                    <span className="text-[10px] opacity-70">
+  return (
+    <div className="flex h-full w-full bg-background relative overflow-hidden">
+      {/* Conversation sidebar */}
+      <div className="w-64 min-w-[64px] md:w-64 border-r bg-white flex flex-col hidden md:flex">
+        <div className="p-3 border-b">
+          <Button
+            onClick={handleNewChat}
+            className="w-full justify-start gap-2 h-10 rounded-lg text-sm font-medium"
+            disabled={createMutation.isPending}
+            aria-label="Start new chat"
+          >
+            {createMutation.isPending ? (
+              <Loader2 className="animate-spin w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Plus className="w-4 h-4" aria-hidden="true" />
+            )}
+            New Chat
+          </Button>
+        </div>
+        <ScrollArea className="flex-1">
+          <div className="p-2 space-y-1">
+            {isConversationsLoading ? (
+              Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-12 rounded-lg bg-muted animate-pulse" />
+              ))
+            ) : conversations?.length === 0 ? (
+              <div className="text-center p-4 text-xs text-muted-foreground">
+                No conversations yet
+              </div>
+            ) : (
+              conversations?.map((conv) => (
+                <div
+                  key={conv.id}
+                  onClick={() => setActiveConversationId(conv.id)}
+                  className={`group flex items-center gap-2 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${
+                    activeConversationId === conv.id
+                      ? "bg-primary/10 border border-primary/20"
+                      : "hover:bg-muted border border-transparent"
+                  }`}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Open conversation: ${conv.title || "Untitled"}`}
+                  onKeyDown={(e) => e.key === "Enter" && setActiveConversationId(conv.id)}
+                >
+                  <MessageSquare
+                    size={14}
+                    className={`shrink-0 ${
+                      activeConversationId === conv.id ? "text-primary" : "text-muted-foreground"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <span className="text-sm font-medium truncate block">
+                      {conv.title || "Untitled"}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground">
                       {format(new Date(conv.createdAt), "MMM d, h:mm a")}
                     </span>
                   </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive shrink-0"
+                    onClick={(e) => handleDelete(e, conv.id)}
+                    aria-label={`Delete conversation ${conv.title || "Untitled"}`}
+                  >
+                    <Trash2 size={14} aria-hidden="true" />
+                  </Button>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive shrink-0"
-                  onClick={(e) => handleDelete(e, conv.id)}
-                  disabled={deleteMutation.isPending}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
-              </div>
-            ))
-          )}
-        </div>
-      </ScrollArea>
-    </div>
-  );
-
-  return (
-    <div className="flex h-full w-full bg-background relative overflow-hidden">
-      {/* Desktop Sidebar */}
-      <div className="hidden md:block w-72 h-full border-r border-sidebar-border shadow-[4px_0_24px_rgba(0,0,0,0.02)] z-10">
-        <SidebarContent />
+              ))
+            )}
+          </div>
+        </ScrollArea>
       </div>
 
-      {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col h-full relative max-w-4xl mx-auto w-full">
-        {/* Header */}
-        <header className="h-16 flex items-center justify-between px-4 border-b bg-background/80 backdrop-blur-sm sticky top-0 z-20">
-          <div className="flex items-center gap-3">
-            <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
-              <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="md:hidden">
-                  <Menu className="w-5 h-5" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="p-0 w-72 border-r-0">
-                <SidebarContent />
-              </SheetContent>
-            </Sheet>
-            <div>
-              <h2 className="font-serif font-medium text-lg">
-                {activeConversationId 
-                  ? conversations?.find(c => c.id === activeConversationId)?.title || "Reflection" 
-                  : "SAARTHI Companion"}
-              </h2>
-              {activeConversationId && (
-                <p className="text-xs text-muted-foreground">Always here to listen</p>
-              )}
-            </div>
-          </div>
-        </header>
+      {/* Main chat area */}
+      <div className="flex-1 flex flex-col h-full relative min-w-0">
+        {/* Context bar */}
+        <ContextBar context={chatContext} />
 
-        {/* Messages */}
-        <ScrollArea className="flex-1 p-4 md:p-6" ref={scrollRef}>
-          <div className="flex flex-col max-w-3xl mx-auto w-full">
+        {/* Messages area */}
+        <ScrollArea className="flex-1 px-5 py-4" ref={scrollRef}>
+          <div className="max-w-3xl mx-auto">
+            {/* Empty state when no active conversation */}
             {!activeConversationId && !isActiveLoading && (
-              <div className="flex flex-col items-center justify-center py-20 text-center animate-in fade-in slide-in-from-bottom-8 duration-700">
-                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-6 shadow-sm">
-                  <MessageSquare className="w-8 h-8 text-primary" />
-                </div>
-                <h3 className="font-serif text-3xl font-medium mb-3 text-foreground">How was your day?</h3>
-                <p className="text-muted-foreground max-w-md text-base leading-relaxed">
-                  I'm SAARTHI, your teaching companion. You can vent about a tough class, celebrate a small win, or just talk through your thoughts.
-                </p>
-              </div>
+              <EmptyChatState onNewChat={handleNewChat} />
             )}
 
+            {/* Loading skeleton */}
             {isActiveLoading && activeConversationId && (
-              <div className="flex flex-col gap-6 w-full animate-pulse">
-                <div className="flex justify-end w-full"><Skeleton className="h-16 w-64 rounded-2xl rounded-tr-sm" /></div>
-                <div className="flex justify-start w-full"><Skeleton className="h-24 w-80 rounded-2xl rounded-tl-sm" /></div>
+              <div className="flex flex-col gap-4 animate-pulse">
+                <div className="flex justify-end">
+                  <div className="h-12 w-48 bg-muted rounded-2xl rounded-tr-sm" />
+                </div>
+                <div className="flex justify-start">
+                  <div className="h-20 w-64 bg-muted rounded-2xl rounded-tl-sm" />
+                </div>
               </div>
             )}
 
+            {/* Error */}
             {activeError && (
-              <div className="p-4 bg-destructive/10 text-destructive rounded-xl text-center">
+              <div className="p-4 bg-destructive/10 text-destructive rounded-xl text-center text-sm">
                 Failed to load conversation. Please try selecting another one.
               </div>
             )}
 
-            {activeConversation?.messages?.map((msg) => (
-              <ChatMessage key={msg.id} role={msg.role} content={msg.content} />
+            {/* Welcome message for new conversation */}
+            {activeConversationId &&
+              !isActiveLoading &&
+              (activeConversation?.messages?.length || 0) === 0 &&
+              !isStreaming && (
+                <ChatMessage
+                  role="assistant"
+                  content="Namaste. How can I help you today?"
+                  createdAt={new Date().toISOString()}
+                />
+              )}
+
+            {/* Message history */}
+            {activeConversation?.messages?.map((msg: Message) => (
+              <ChatMessage
+                key={msg.id}
+                role={msg.role}
+                content={msg.content}
+                createdAt={msg.createdAt}
+              />
             ))}
 
+            {/* Streaming message */}
             {isStreaming && streamedContent && (
               <ChatMessage role="assistant" content={streamedContent} />
             )}
-            
-            {/* Invisible div for scrolling to bottom */}
+
             <div className="h-4" />
           </div>
         </ScrollArea>
 
-        {/* Input Area */}
-        <div className="p-4 bg-background/80 backdrop-blur-md border-t">
-          <form 
+        {/* Input area */}
+        <div className="p-4 bg-white border-t shrink-0">
+          <form
             onSubmit={handleSubmit}
-            className="relative max-w-3xl mx-auto flex items-end gap-2 bg-card rounded-2xl border shadow-sm p-1 focus-within:ring-1 focus-within:ring-primary focus-within:border-primary transition-all"
+            className="relative max-w-3xl mx-auto flex items-end gap-2 bg-muted/50 rounded-xl border border-border p-2 focus-within:ring-2 focus-within:ring-ring focus-within:border-ring transition-all"
           >
             <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Reflect on your day..."
-              className="min-h-[52px] max-h-[200px] resize-none border-0 focus-visible:ring-0 shadow-none px-4 py-3.5"
+              placeholder="Share what you want to do, and SAARTHI will auto-select the right context..."
+              className="min-h-[44px] max-h-[160px] resize-none border-0 focus-visible:ring-0 shadow-none px-3 py-2.5 text-sm bg-transparent"
               rows={1}
+              aria-label="Message input"
             />
-            <Button 
-              type="submit" 
-              size="icon" 
+            <Button
+              type="submit"
+              size="sm"
               disabled={!input.trim() || isStreaming}
-              className="mb-1.5 mr-1.5 h-10 w-10 shrink-0 rounded-xl transition-transform active:scale-95"
+              className="h-9 px-4 shrink-0 rounded-lg gap-1.5 text-sm font-medium"
+              aria-label="Send message"
             >
-              <Send className="w-4 h-4" />
+              <Send size={16} aria-hidden="true" />
+              Send
             </Button>
           </form>
           <div className="text-center mt-2">
-            <span className="text-[10px] text-muted-foreground">SAARTHI may make mistakes. Verify important information.</span>
+            <span className="text-[10px] text-muted-foreground">
+              SAARTHI may make mistakes. Verify important information.
+            </span>
           </div>
         </div>
       </div>

@@ -241,14 +241,14 @@ export function StudentDetailPage() {
         <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none" />
         
         <div className="flex flex-col md:flex-row gap-8 items-start relative z-10">
-          <div className="w-24 h-24 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-4xl font-serif font-medium shadow-md shrink-0">
+          <div className="w-24 h-24 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-4xl font-semibold font-medium shadow-md shrink-0">
             {studentData.name.charAt(0).toUpperCase()}
           </div>
           
           <div className="flex-1 w-full">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-3">
               <div>
-                <h1 className="text-4xl font-serif font-bold text-foreground tracking-tight">{studentData.name}</h1>
+                <h1 className="text-4xl font-bold text-foreground tracking-tight">{studentData.name}</h1>
                 <div className="flex items-center gap-3 mt-2">
                   <span className="bg-secondary/10 text-secondary px-3 py-1 rounded-full text-sm font-medium">
                     {studentData.grade}
@@ -269,7 +269,7 @@ export function StudentDetailPage() {
                   </DialogTrigger>
                   <DialogContent className="sm:max-w-[425px] rounded-2xl">
                     <DialogHeader>
-                      <DialogTitle className="font-serif text-2xl">Edit Profile</DialogTitle>
+                      <DialogTitle className="font-semibold text-2xl">Edit Profile</DialogTitle>
                     </DialogHeader>
                     <Form {...editStudentForm}>
                       <form onSubmit={editStudentForm.handleSubmit(onEditStudentSubmit)} className="space-y-5 pt-4">
@@ -329,7 +329,7 @@ export function StudentDetailPage() {
                   </AlertDialogTrigger>
                   <AlertDialogContent className="rounded-2xl">
                     <AlertDialogHeader>
-                      <AlertDialogTitle className="font-serif">Delete Student Profile?</AlertDialogTitle>
+                      <AlertDialogTitle className="font-semibold">Delete Student Profile?</AlertDialogTitle>
                       <AlertDialogDescription>
                         This will permanently delete {studentData.name} and all their recorded improvement stories. This action cannot be undone.
                       </AlertDialogDescription>
@@ -357,7 +357,7 @@ export function StudentDetailPage() {
 
       {/* Timeline Section */}
       <div className="flex items-center justify-between mb-8 animate-in fade-in slide-in-from-bottom-4 duration-500 delay-100">
-        <h2 className="text-2xl font-serif font-bold text-foreground flex items-center gap-2">
+        <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
           <Sparkles className="w-5 h-5 text-primary" />
           Growth Timeline
         </h2>
@@ -371,7 +371,7 @@ export function StudentDetailPage() {
           </DialogTrigger>
           <DialogContent className="sm:max-w-[500px] rounded-2xl">
             <DialogHeader>
-              <DialogTitle className="font-serif text-2xl">Log a Small Win</DialogTitle>
+              <DialogTitle className="font-semibold text-2xl">Log a Small Win</DialogTitle>
               <DialogDescription>
                 Record a moment of growth, effort, or breakthrough for {studentData.name}.
               </DialogDescription>
@@ -469,7 +469,7 @@ export function StudentDetailPage() {
         {stories.length === 0 ? (
           <div className="relative pl-14 md:pl-0 pt-10 pb-20 animate-in fade-in slide-in-from-bottom-4 duration-500 delay-200">
             <div className="md:max-w-[45%] md:ml-auto p-6 bg-card rounded-2xl border border-dashed text-center">
-              <h3 className="font-serif text-xl mb-2">The journey begins here</h3>
+              <h3 className="font-semibold text-xl mb-2">The journey begins here</h3>
               <p className="text-sm text-muted-foreground mb-4">You haven't logged any wins for {studentData.name} yet. Every big success starts with a small step.</p>
               <Button variant="outline" size="sm" className="rounded-xl" onClick={() => setIsStoryOpen(true)}>
                 Log their first win
@@ -514,7 +514,7 @@ export function StudentDetailPage() {
                             </AlertDialogTrigger>
                             <AlertDialogContent className="rounded-2xl">
                               <AlertDialogHeader>
-                                <AlertDialogTitle className="font-serif">Remove this entry?</AlertDialogTitle>
+                                <AlertDialogTitle className="font-semibold">Remove this entry?</AlertDialogTitle>
                                 <AlertDialogDescription>
                                   This will permanently remove "{story.title}" from the timeline.
                                 </AlertDialogDescription>
@@ -530,7 +530,7 @@ export function StudentDetailPage() {
                         </div>
                       </div>
                       
-                      <h4 className="text-lg font-serif font-bold mt-3 mb-2">{story.title}</h4>
+                      <h4 className="text-lg font-bold mt-3 mb-2">{story.title}</h4>
                       <p className="text-sm text-muted-foreground leading-relaxed">
                         {story.description}
                       </p>

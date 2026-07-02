@@ -83,8 +83,8 @@ export function StudentsPage() {
     <div className="max-w-5xl mx-auto p-6 md:p-10">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
         <div>
-          <h1 className="text-4xl font-serif font-bold text-foreground tracking-tight mb-2">Your Students</h1>
-          <p className="text-muted-foreground text-lg">Keep track of their journeys and celebrate their growth.</p>
+          <h1 className="text-3xl font-semibold text-foreground tracking-tight mb-1">Your Students</h1>
+          <p className="text-muted-foreground text-base">Keep track of their journeys and celebrate their growth.</p>
         </div>
         
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -96,7 +96,7 @@ export function StudentsPage() {
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px] rounded-2xl">
             <DialogHeader>
-              <DialogTitle className="font-serif text-2xl">Add a Student</DialogTitle>
+              <DialogTitle className="text-xl font-semibold">Add a Student</DialogTitle>
               <DialogDescription>
                 Add someone new to your roster to start tracking their progress.
               </DialogDescription>
@@ -187,7 +187,7 @@ export function StudentsPage() {
           <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mb-6">
             <User className="w-10 h-10 text-muted-foreground opacity-50" />
           </div>
-          <h3 className="font-serif text-2xl font-medium mb-2">No students found</h3>
+          <h3 className="text-xl font-semibold mb-2">No students found</h3>
           <p className="text-muted-foreground max-w-md mb-8">
             {searchQuery 
               ? "We couldn't find anyone matching your search." 
@@ -206,7 +206,7 @@ export function StudentsPage() {
               <Card className="group cursor-pointer hover-elevate transition-all duration-300 rounded-2xl overflow-hidden border-card-border hover:border-primary/30 h-full">
                 <CardContent className="p-6 h-full flex flex-col relative z-10 bg-card">
                   <div className="flex justify-between items-start mb-4">
-                    <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center text-lg font-serif font-medium shrink-0">
+                    <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center text-lg font-semibold shrink-0">
                       {student.name.charAt(0).toUpperCase()}
                     </div>
                     <div className="bg-secondary/10 text-secondary px-2.5 py-1 rounded-full text-xs font-medium">
@@ -215,7 +215,7 @@ export function StudentsPage() {
                   </div>
                   
                   <div className="flex-1">
-                    <h3 className="font-serif text-xl font-medium text-foreground mb-1 group-hover:text-primary transition-colors">
+                    <h3 className="text-lg font-semibold text-foreground mb-1 group-hover:text-primary transition-colors">
                       {student.name}
                     </h3>
                     <p className="text-sm text-muted-foreground line-clamp-2 mt-2 leading-relaxed">

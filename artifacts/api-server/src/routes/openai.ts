@@ -23,7 +23,43 @@ if (!process.env.GEMINI_API_KEY) {
 
 const gemini = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
-const SYSTEM_PROMPT = `You are SAARTHI, an AI teaching companion who helps teachers reflect on their classroom day, notice small wins with individual students, and think through challenges with warmth and practical insight. Keep responses concise, encouraging, and grounded in real classroom practice. You are talking to a teacher, not a student.`;
+const SYSTEM_PROMPT = `You are SAARTHI, an AI teaching companion for educators. You help teachers:
+1. Reflect on their day and classroom experiences
+2. Record micro-improvement stories about students
+3. View student information and growth data
+4. Get classroom insights and analytics
+
+Always respond warmly, concisely, and practically. When a teacher mentions a student win or improvement, celebrate it and ask if they'd like to record it as a story.
+
+Available contexts you can route to:
+- general_chat: Casual conversation, reflection, venting, advice
+- record_story: Recording a micro-improvement story about a student
+- view_students: Looking up student information or roster
+- view_insights: Classroom analytics, trends, summaries
+- student_detail: Deep dive into a specific student's progress`;
+
+const INTENT_DETECTION_PROMPT = `You are an intent classifier for a teaching companion app. Analyze the teacher's message and respond ONLY with a valid JSON object. No other text, no markdown, no explanation.
+
+Available contexts:
+- general_chat: Casual conversation, reflection, emotional support, advice, general questions NOT about specific students or data
+- record_story: Recording a win, improvement, achievement, growth moment, or micro-improvement story about a student. Keywords: log, record, win, story, achievement, improvement, celebrated, noticed, proud
+- view_students: Looking up the student roster, list of students, class overview, "show me my students", "who is in my class". Keywords: students, roster, class, everyone, all my kids
+- view_insights: Classroom analytics, trends, charts, data summaries. Keywords: insights, analytics, trends, data, dashboard, stats, how is the class doing
+- student_detail: Deep dive into a specific student's progress, asking about one named student. Keywords: specific student, "Tell me about [Name]", "How is [Name] doing"
+
+Response format (STRICT JSON only):
+{"context": "<one of the above>", "subContext": "<2-5 word description>"}
+
+Examples:
+- "I want to log a win for Maya" -> {"context": "record_story", "subContext": "Recording student improvement"}
+- "Record an improvement: Elijah helped another student" -> {"context": "record_story", "subContext": "Logging student achievement"}
+- "Maya did great on her science presentation" -> {"context": "record_story", "subContext": "Recording student achievement"}
+- "How are my students doing?" -> {"context": "view_students", "subContext": "Student roster overview"}
+- "Tell me about classroom trends" -> {"context": "view_insights", "subContext": "Classroom analytics"}
+- "I'm feeling overwhelmed today" -> {"context": "general_chat", "subContext": "Emotional support"}
+- "What did Elijah achieve this week?" -> {"context": "student_detail", "subContext": "Individual student progress"}
+
+Teacher's message:`;
 
 router.get("/openai/conversations", async (_req, res): Promise<void> => {
   const rows = await db
@@ -158,6 +194,37 @@ router.post(
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("Connection", "keep-alive");
+
+    // Detect intent first
+    let detectedContext = "general_chat";
+    let detectedSubContext = "General conversation";
+
+    try {
+      const intentResponse = await gemini.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: [
+          { role: "user", parts: [{ text: `${INTENT_DETECTION_PROMPT}\n\nTeacher's message: "${parsed.data.content}"` }] },
+        ],
+        config: {
+          maxOutputTokens: 256,
+          responseMimeType: "application/json",
+        },
+      });
+
+      const intentText = intentResponse.text || "";
+      try {
+        const intentData = JSON.parse(intentText);
+        if (intentData.context) detectedContext = intentData.context;
+        if (intentData.subContext) detectedSubContext = intentData.subContext;
+      } catch {
+        // fallback to defaults
+      }
+    } catch (err) {
+      req.log.warn({ err }, "Intent detection failed, using defaults");
+    }
+
+    // Send context info immediately
+    res.write(`data: ${JSON.stringify({ context: detectedContext, subContext: detectedSubContext })}\n\n`);
 
     const chatContents = [
       ...priorMessages.map((message) => ({

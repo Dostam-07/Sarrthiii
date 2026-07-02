@@ -2,9 +2,18 @@ import { useState, useCallback, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetOpenaiConversationQueryKey } from "@workspace/api-client-react";
 
-export function useChatStream(conversationId: number | null) {
+interface ChatContext {
+  context: string;
+  subContext: string;
+}
+
+export function useChatStream(
+  conversationId: number | null,
+  onContextUpdate?: (ctx: ChatContext | null) => void
+) {
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamedContent, setStreamedContent] = useState("");
+  const [streamContext, setStreamContext] = useState<ChatContext | null>(null);
   const queryClient = useQueryClient();
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -14,7 +23,8 @@ export function useChatStream(conversationId: number | null) {
 
       setIsStreaming(true);
       setStreamedContent("");
-      
+      setStreamContext(null);
+
       abortControllerRef.current = new AbortController();
 
       try {
@@ -45,8 +55,6 @@ export function useChatStream(conversationId: number | null) {
 
             buffer += decoder.decode(value, { stream: true });
             const lines = buffer.split("\n\n");
-            
-            // Keep the last partial chunk in the buffer
             buffer = lines.pop() || "";
 
             for (const line of lines) {
@@ -55,6 +63,11 @@ export function useChatStream(conversationId: number | null) {
                   const data = JSON.parse(line.slice(6));
                   if (data.content) {
                     setStreamedContent((prev) => prev + data.content);
+                  }
+                  if (data.context && data.subContext) {
+                    const ctx = { context: data.context, subContext: data.subContext };
+                    setStreamContext(ctx);
+                    onContextUpdate?.(ctx);
                   }
                   if (data.done) {
                     queryClient.invalidateQueries({
@@ -78,7 +91,7 @@ export function useChatStream(conversationId: number | null) {
         abortControllerRef.current = null;
       }
     },
-    [conversationId, queryClient]
+    [conversationId, queryClient, onContextUpdate]
   );
 
   const stopStream = useCallback(() => {
@@ -91,6 +104,7 @@ export function useChatStream(conversationId: number | null) {
     sendMessage,
     isStreaming,
     streamedContent,
+    streamContext,
     stopStream,
   };
 }

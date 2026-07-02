@@ -76,7 +76,7 @@ export function InsightsPage() {
   return (
     <div className="max-w-6xl mx-auto p-6 md:p-10 pb-20">
       <div className="mb-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <h1 className="text-4xl font-serif font-bold text-foreground tracking-tight mb-2">Classroom Insights</h1>
+        <h1 className="text-4xl font-bold text-foreground tracking-tight mb-2">Classroom Insights</h1>
         <p className="text-muted-foreground text-lg">A big-picture view of the positive moments you've captured.</p>
       </div>
 
@@ -89,7 +89,7 @@ export function InsightsPage() {
           <CardContent className="p-6 relative z-10">
             <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-2">Total Students</p>
             <div className="flex items-end gap-3">
-              <span className="text-5xl font-serif font-bold text-primary">{insights.totalStudents}</span>
+              <span className="text-5xl font-bold text-primary">{insights.totalStudents}</span>
               <span className="text-sm text-muted-foreground mb-1.5 pb-0.5">on roster</span>
             </div>
           </CardContent>
@@ -102,7 +102,7 @@ export function InsightsPage() {
           <CardContent className="p-6 relative z-10">
             <p className="text-sm font-medium text-primary-foreground/80 uppercase tracking-wider mb-2">Total Wins Logged</p>
             <div className="flex items-end gap-3">
-              <span className="text-5xl font-serif font-bold">{insights.totalStories}</span>
+              <span className="text-5xl font-bold">{insights.totalStories}</span>
               <span className="text-sm text-primary-foreground/80 mb-1.5 pb-0.5">all time</span>
             </div>
           </CardContent>
@@ -115,7 +115,7 @@ export function InsightsPage() {
           <CardContent className="p-6 relative z-10">
             <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-2">Recent Momentum</p>
             <div className="flex items-end gap-3">
-              <span className="text-5xl font-serif font-bold text-secondary">{insights.storiesThisWeek}</span>
+              <span className="text-5xl font-bold text-secondary">{insights.storiesThisWeek}</span>
               <span className="text-sm text-muted-foreground mb-1.5 pb-0.5">wins this week</span>
             </div>
           </CardContent>
@@ -127,7 +127,7 @@ export function InsightsPage() {
           <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-6">
             <Sparkles className="w-8 h-8 text-muted-foreground opacity-50" />
           </div>
-          <h3 className="font-serif text-2xl font-medium mb-2">Your dashboard is waiting</h3>
+          <h3 className="font-semibold text-2xl font-medium mb-2">Your dashboard is waiting</h3>
           <p className="text-muted-foreground max-w-md mx-auto mb-6">
             Once you start logging improvement stories for your students, charts and patterns will appear here.
           </p>
@@ -140,7 +140,7 @@ export function InsightsPage() {
           {/* Chart */}
           <Card className="rounded-3xl border-card-border shadow-sm flex flex-col">
             <CardHeader className="p-8 pb-2">
-              <CardTitle className="font-serif text-2xl">Wins by Category</CardTitle>
+              <CardTitle className="font-semibold text-2xl">Wins by Category</CardTitle>
               <CardDescription className="text-base">Where your students are showing the most growth</CardDescription>
             </CardHeader>
             <CardContent className="p-8 pt-6 flex-1 min-h-[350px]">
@@ -178,7 +178,7 @@ export function InsightsPage() {
             {/* Top Students */}
             <Card className="rounded-3xl border-card-border shadow-sm">
               <CardHeader className="p-6 pb-2">
-                <CardTitle className="font-serif text-xl">Top Growers</CardTitle>
+                <CardTitle className="font-semibold text-xl">Top Growers</CardTitle>
                 <CardDescription>Students with the most logged wins</CardDescription>
               </CardHeader>
               <CardContent className="p-6 pt-4">
@@ -187,7 +187,7 @@ export function InsightsPage() {
                     <Link key={student.studentId} href={`/students/${student.studentId}`}>
                       <div className="flex items-center justify-between p-3 -mx-3 rounded-xl hover:bg-muted/50 cursor-pointer transition-colors group">
                         <div className="flex items-center gap-4">
-                          <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-serif font-medium shrink-0">
+                          <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-semibold font-medium shrink-0">
                             {student.studentName.charAt(0).toUpperCase()}
                           </div>
                           <span className="font-medium group-hover:text-primary transition-colors">{student.studentName}</span>
@@ -211,7 +211,7 @@ export function InsightsPage() {
             {/* Recent Feed */}
             <Card className="rounded-3xl border-card-border shadow-sm flex-1 flex flex-col overflow-hidden max-h-[400px]">
               <CardHeader className="p-6 pb-2 shrink-0 border-b bg-card z-10">
-                <CardTitle className="font-serif text-xl">Recent Highlights</CardTitle>
+                <CardTitle className="font-semibold text-xl">Recent Highlights</CardTitle>
               </CardHeader>
               <ScrollArea className="flex-1">
                 <div className="p-6 pt-4 space-y-6">
@@ -229,7 +229,7 @@ export function InsightsPage() {
                             <span className="text-sm font-medium group-hover:text-primary transition-colors">{story.studentName}</span>
                             <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{story.category}</span>
                           </div>
-                          <h4 className="text-base font-serif font-bold leading-tight mb-1">{story.title}</h4>
+                          <h4 className="text-base font-bold leading-tight mb-1">{story.title}</h4>
                           <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">{story.description}</p>
                         </div>
                       </Link>
