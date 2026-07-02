@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { asc, eq } from "drizzle-orm";
 import { db, conversations, messages } from "@workspace/db";
-import { openai } from "@workspace/integrations-openai-ai-server";
+import { GoogleGenAI } from "@google/genai";
 import {
   CreateOpenaiConversationBody,
   GetOpenaiConversationParams,
@@ -16,6 +16,12 @@ import {
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
+
+if (!process.env.GEMINI_API_KEY) {
+  throw new Error("GEMINI_API_KEY secret is not set. Add it in Replit Secrets to enable AI chat.");
+}
+
+const gemini = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 const SYSTEM_PROMPT = `You are SAARTHI, an AI teaching companion who helps teachers reflect on their classroom day, notice small wins with individual students, and think through challenges with warmth and practical insight. Keep responses concise, encouraging, and grounded in real classroom practice. You are talking to a teacher, not a student.`;
 
@@ -153,30 +159,31 @@ router.post(
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("Connection", "keep-alive");
 
-    const chatMessages = [
-      { role: "system" as const, content: SYSTEM_PROMPT },
+    const chatContents = [
       ...priorMessages.map((message) => ({
-        role: message.role === "assistant" ? ("assistant" as const) : ("user" as const),
-        content: message.content,
+        role: message.role === "assistant" ? ("model" as const) : ("user" as const),
+        parts: [{ text: message.content }],
       })),
-      { role: "user" as const, content: parsed.data.content },
+      { role: "user" as const, parts: [{ text: parsed.data.content }] },
     ];
 
     let fullResponse = "";
 
     try {
-      const stream = await openai.chat.completions.create({
-        model: "gpt-5.4",
-        max_completion_tokens: 8192,
-        messages: chatMessages,
-        stream: true,
+      const stream = await gemini.models.generateContentStream({
+        model: "gemini-2.5-flash",
+        contents: chatContents,
+        config: {
+          systemInstruction: SYSTEM_PROMPT,
+          maxOutputTokens: 8192,
+        },
       });
 
       for await (const chunk of stream) {
-        const content = chunk.choices[0]?.delta?.content;
-        if (content) {
-          fullResponse += content;
-          res.write(`data: ${JSON.stringify({ content })}\n\n`);
+        const text = chunk.text;
+        if (text) {
+          fullResponse += text;
+          res.write(`data: ${JSON.stringify({ content: text })}\n\n`);
         }
       }
 
@@ -189,7 +196,7 @@ router.post(
       res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
       res.end();
     } catch (error) {
-      req.log.error({ err: error }, "OpenAI chat completion failed");
+      req.log.error({ err: error }, "Gemini chat completion failed");
       res.write(
         `data: ${JSON.stringify({ error: "Failed to generate a response" })}\n\n`,
       );

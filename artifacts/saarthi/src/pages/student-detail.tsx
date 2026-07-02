@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useRoute, Link } from "wouter";
+import { useRoute, Link, useLocation } from "wouter";
 import { 
   useGetStudent, 
   useUpdateStudent, 
@@ -91,7 +91,7 @@ const categoryColors = {
 export function StudentDetailPage() {
   const [, params] = useRoute("/students/:id");
   const studentId = parseInt(params?.id || "0", 10);
-  const [, setLocation] = useRoute("/");
+  const [, setLocation] = useLocation();
   
   const [isEditStudentOpen, setIsEditStudentOpen] = useState(false);
   const [isStoryOpen, setIsStoryOpen] = useState(false);

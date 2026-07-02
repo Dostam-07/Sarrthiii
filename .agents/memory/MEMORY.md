@@ -1,0 +1,2 @@
+- [Gemini over OpenAI backend](gemini-backend.md) — user provides own API key, SSE streaming via `@google/genai`, not Replit AI integrations.
+- [Import order in index.css](css-import-order.md) — Google Fonts `@import url(...)` must precede Tailwind imports to avoid PostCSS warnings.
