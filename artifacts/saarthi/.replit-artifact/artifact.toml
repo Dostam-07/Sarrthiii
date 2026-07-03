@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "SAARTHI"
+title = "SAARTHI - AI Education Companion"
 version = "1.0.0"
 id = "artifacts/saarthi"
 router = "path"

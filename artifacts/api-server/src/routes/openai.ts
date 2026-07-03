@@ -17,11 +17,19 @@ import {
 
 const router: IRouter = Router();
 
-if (!process.env.GEMINI_API_KEY) {
-  throw new Error("GEMINI_API_KEY secret is not set. Add it in Replit Secrets to enable AI chat.");
+const geminiApiKey = process.env.GEMINI_API_KEY;
+let gemini: GoogleGenAI | null = null;
+if (geminiApiKey) {
+  gemini = new GoogleGenAI({ apiKey: geminiApiKey });
 }
 
-const gemini = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+function requireGemini(res: any): boolean {
+  if (!gemini) {
+    res.status(503).json({ error: "GEMINI_API_KEY is not configured. AI chat is unavailable. Add a key in Replit Secrets to enable AI features." });
+    return false;
+  }
+  return true;
+}
 
 const SYSTEM_PROMPT = `You are SAARTHI, an AI teaching companion for educators. You help teachers:
 1. Reflect on their day and classroom experiences
@@ -157,6 +165,8 @@ router.get(
 router.post(
   "/openai/conversations/:id/messages",
   async (req, res): Promise<void> => {
+    if (!requireGemini(res)) return;
+
     const params = SendOpenaiMessageParams.safeParse(req.params);
     if (!params.success) {
       res.status(400).json({ error: params.error.message });

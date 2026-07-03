@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "mlhl-C1iAtzZsQXBHqKFh"
+uri = "file://attached_assets/screenshots/gap-access-44446087_figma_site.png"
+type = "image"
+title = "Original Figma Reference"
